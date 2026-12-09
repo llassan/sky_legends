@@ -83,6 +83,9 @@ object Sprites {
             "kamikaze" -> "enemyRed4"
             "gunship" -> "enemyBlack1"
             "turret" -> "ufoBlue"
+            "lancer" -> "enemyGreen2"
+            "phantom" -> "enemyBlue1"
+            "bomber" -> "enemyBlack3"
             else -> "enemyBlack1"
         }
     )

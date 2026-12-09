@@ -24,6 +24,7 @@ class MainActivity : AppCompatActivity() {
         gameView = GameView(this)
         setContentView(gameView)
         setupFullscreen()
+        com.skylegends.game.ads.Ads.gatherConsentAndStart(this)
     }
 
     private fun setupFullscreen() {

@@ -106,6 +106,39 @@ object EnemyCatalog {
         contactDamage = 30f, score = 400, coinValue = 12, hoverY = 170f
     )
 
-    val all = listOf(SCOUT, WEAVER, DART, KAMIKAZE, GUNSHIP, TURRET)
+    // ---- Act II elites (sectors 17+) ----
+
+    /** Weaving fighter that answers with a 3-way fan — a tougher, armed weaver. */
+    val LANCER = EnemySpec(
+        id = "lancer", shape = EnemyShape.DRONE,
+        maxHp = 55f, width = 54f, height = 50f,
+        bodyColor = Color.rgb(120, 230, 140), accentColor = Color.rgb(220, 255, 200),
+        speed = 165f, movement = MovementPattern.SINE,
+        fire = FirePattern.SPREAD3, fireRate = 1.5f, bulletSpeed = 330f, bulletDamage = 13f,
+        contactDamage = 22f, score = 260, coinValue = 6,
+        weaveAmplitude = 150f, weaveFrequency = 1.2f
+    )
+
+    /** Fast diver that fires one aimed shot on its way in — you can't just sidestep it. */
+    val PHANTOM = EnemySpec(
+        id = "phantom", shape = EnemyShape.DART,
+        maxHp = 34f, width = 46f, height = 54f,
+        bodyColor = Color.rgb(140, 200, 255), accentColor = Color.rgb(255, 255, 255),
+        speed = 340f, movement = MovementPattern.KAMIKAZE,
+        fire = FirePattern.AIMED, fireRate = 1.1f, bulletSpeed = 380f, bulletDamage = 12f,
+        contactDamage = 32f, score = 240, coinValue = 5
+    )
+
+    /** Heavy hovering platform: a thick hull and a fast 8-way ring. Priority target. */
+    val BOMBER = EnemySpec(
+        id = "bomber", shape = EnemyShape.GUNSHIP,
+        maxHp = 220f, width = 92f, height = 78f,
+        bodyColor = Color.rgb(70, 70, 80), accentColor = Color.rgb(255, 120, 60),
+        speed = 75f, movement = MovementPattern.HOVER,
+        fire = FirePattern.RADIAL8, fireRate = 1.45f, bulletSpeed = 280f, bulletDamage = 15f,
+        contactDamage = 34f, score = 650, coinValue = 18, hoverY = 200f
+    )
+
+    val all = listOf(SCOUT, WEAVER, DART, KAMIKAZE, GUNSHIP, TURRET, LANCER, PHANTOM, BOMBER)
     fun byId(id: String): EnemySpec = all.first { it.id == id }
 }

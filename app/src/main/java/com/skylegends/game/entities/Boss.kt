@@ -314,7 +314,7 @@ class Boss(private val spec: BossSpec) : Entity() {
      */
     private fun renderSpriteHull(canvas: Canvas, w: Float, damage: Float): Boolean {
         val index = spec.id.removePrefix("boss_").toIntOrNull() ?: 0
-        val look = BOSS_LOOKS[index.coerceIn(0, BOSS_LOOKS.size - 1)]
+        val look = BOSS_LOOKS[index.coerceAtLeast(0) % BOSS_LOOKS.size]
         val hull = com.skylegends.game.fx.Sprites.get(look.hull) ?: return false
         val wing = com.skylegends.game.fx.Sprites.get(look.wing) ?: return false
         // Bosses are under near-constant fire, so a full-strength flash would bleach the hull
@@ -415,7 +415,16 @@ class Boss(private val spec: BossSpec) : Entity() {
             BossLook("enemyRed3", "wingRed_1", "gun02"),      // Horizon Devourer
             BossLook("enemyBlue1", "wingBlue_5", "gun09"),    // Quantum Specter
             BossLook("enemyGreen3", "wingGreen_3", "gun04"),  // Hive Overmind
-            BossLook("enemyRed5", "wingYellow_2", "gun09")    // Galactic Emperor
+            BossLook("enemyRed5", "wingYellow_2", "gun09"),   // Galactic Emperor
+            // Act II
+            BossLook("enemyBlue2", "wingGreen_5", "gun09"),   // Gate Keeper
+            BossLook("enemyRed1", "wingBlue_7", "gun02"),     // Prism Queen
+            BossLook("enemyBlack4", "wingYellow_6", "gun09"), // Thunder Lord
+            BossLook("enemyBlack1", "wingRed_7", "gun04"),    // Ash Colossus
+            BossLook("enemyBlue3", "wingGreen_7", "gun02"),   // Wraith Armada
+            BossLook("ufoBlue", "wingRed_6", "gun09"),        // Singularity Engine
+            BossLook("enemyRed3", "wingYellow_4", "gun09"),   // Corona King
+            BossLook("enemyGreen4", "wingBlue_4", "gun04")    // Dawn Eternal
         )
     }
 

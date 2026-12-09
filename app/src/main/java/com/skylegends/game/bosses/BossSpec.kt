@@ -44,7 +44,24 @@ object BossCatalog {
         "SENTINEL MK-I", "IRON WARDEN", "STORMBRINGER", "VOID REAPER",
         "CRIMSON JUDGE", "APEX PREDATOR", "OBLIVION WARD", "DREADNOUGHT PRIME",
         "MOON BREAKER", "GRAVE TITAN", "SOLAR TYRANT", "RING SOVEREIGN",
-        "HORIZON DEVOURER", "QUANTUM SPECTER", "HIVE OVERMIND", "GALACTIC EMPEROR"
+        "HORIZON DEVOURER", "QUANTUM SPECTER", "HIVE OVERMIND", "GALACTIC EMPEROR",
+        "GATE KEEPER", "PRISM QUEEN", "THUNDER LORD", "ASH COLOSSUS",
+        "WRAITH ARMADA", "SINGULARITY ENGINE", "CORONA KING", "DAWN ETERNAL",
+        "NOVA WARDEN", "IRON TYRANT", "FROST COLOSSUS", "DREAD SERAPH", "SOLAR LEVIATHAN",
+        "BLOOD OVERLORD", "OMEN HARBINGER", "VOID MARAUDER", "DUSK REAVER", "STORM SOVEREIGN",
+        "HELL PHANTOM", "DOOM BEHEMOTH", "APEX EXECUTOR", "STAR SENTINEL", "PYRE DESPOT",
+        "ASH ARBITER", "RIFT TITAN", "GRIM WRAITH", "CHAOS WARDEN", "NOVA TYRANT", "IRON COLOSSUS",
+        "FROST SERAPH", "DREAD LEVIATHAN", "SOLAR OVERLORD", "BLOOD HARBINGER", "OMEN MARAUDER",
+        "VOID REAVER", "DUSK SOVEREIGN", "STORM PHANTOM", "HELL BEHEMOTH", "DOOM EXECUTOR",
+        "APEX DEVASTATOR", "ECLIPSE SENTINEL", "STAR DESPOT", "PYRE ARBITER", "ASH TITAN",
+        "RIFT WRAITH", "GRIM WARDEN", "CHAOS TYRANT", "NOVA COLOSSUS", "IRON SERAPH",
+        "FROST LEVIATHAN", "DREAD OVERLORD", "SOLAR HARBINGER", "BLOOD MARAUDER", "OMEN REAVER",
+        "VOID SOVEREIGN", "DUSK PHANTOM", "STORM BEHEMOTH", "HELL EXECUTOR", "DOOM DEVASTATOR",
+        "APEX SENTINEL", "ECLIPSE DESPOT", "STAR ARBITER", "PYRE TITAN", "ASH WRAITH",
+        "RIFT WARDEN", "GRIM TYRANT", "CHAOS COLOSSUS", "NOVA SERAPH", "IRON LEVIATHAN",
+        "FROST OVERLORD", "DREAD HARBINGER", "SOLAR MARAUDER", "BLOOD REAVER", "OMEN SOVEREIGN",
+        "VOID PHANTOM", "DUSK BEHEMOTH", "STORM EXECUTOR", "HELL DEVASTATOR", "DOOM SENTINEL",
+        "APEX DESPOT", "ECLIPSE ARBITER", "STAR TITAN", "PYRE WRAITH", "THE ETERNAL ONE"
     )
     private val coreColors = listOf(
         Color.rgb(120, 200, 255), Color.rgb(120, 255, 190), Color.rgb(200, 160, 255),
@@ -52,7 +69,9 @@ object BossCatalog {
         Color.rgb(255, 140, 220), Color.rgb(255, 90, 90),
         Color.rgb(200, 210, 220), Color.rgb(160, 120, 255), Color.rgb(255, 210, 70),
         Color.rgb(255, 230, 140), Color.rgb(120, 90, 255), Color.rgb(90, 255, 240),
-        Color.rgb(160, 255, 90), Color.rgb(255, 180, 60)
+        Color.rgb(160, 255, 90), Color.rgb(255, 180, 60),
+        Color.rgb(80, 255, 220), Color.rgb(255, 150, 230), Color.rgb(190, 140, 255), Color.rgb(255, 140, 70),
+        Color.rgb(200, 255, 230), Color.rgb(255, 80, 255), Color.rgb(255, 245, 180), Color.rgb(120, 220, 255)
     )
     private val patterns = listOf(
         BossAttackPattern.AIMED_FAN, BossAttackPattern.TWIN_CANNON, BossAttackPattern.BULLET_RAIN,
@@ -61,7 +80,9 @@ object BossCatalog {
     )
     private val hullScales = listOf(
         0.88f, 0.95f, 1.0f, 1.04f, 1.08f, 1.1f, 1.14f, 1.2f,
-        1.22f, 1.25f, 1.28f, 1.31f, 1.34f, 1.38f, 1.42f, 1.48f
+        1.22f, 1.25f, 1.28f, 1.31f, 1.34f, 1.38f, 1.42f, 1.48f,
+        // Act II plateaus in size (the screen is only so wide) — it escalates in firepower instead.
+        1.4f, 1.42f, 1.44f, 1.46f, 1.46f, 1.48f, 1.5f, 1.52f
     )
 
     // One distinct silhouette per sector. Where a shape repeats (16 sectors, 12 shapes) the
@@ -71,13 +92,17 @@ object BossCatalog {
         BossHullShape.WEDGE, BossHullShape.SAUCER, BossHullShape.MANTA, BossHullShape.CRESCENT,
         BossHullShape.TRIDENT, BossHullShape.SPIDER, BossHullShape.MAW, BossHullShape.ORB,
         BossHullShape.CRYSTAL, BossHullShape.HIVE, BossHullShape.SOLAR, BossHullShape.RING,
-        BossHullShape.MAW, BossHullShape.CRYSTAL, BossHullShape.HIVE, BossHullShape.ORB
+        BossHullShape.MAW, BossHullShape.CRYSTAL, BossHullShape.HIVE, BossHullShape.ORB,
+        BossHullShape.RING, BossHullShape.CRYSTAL, BossHullShape.MANTA, BossHullShape.WEDGE,
+        BossHullShape.SPIDER, BossHullShape.ORB, BossHullShape.SOLAR, BossHullShape.TRIDENT
     )
     private val hullColors = listOf(
         Color.rgb(70, 90, 120), Color.rgb(95, 100, 110), Color.rgb(60, 80, 120), Color.rgb(80, 70, 105),
         Color.rgb(130, 60, 70), Color.rgb(80, 95, 65), Color.rgb(120, 120, 110), Color.rgb(70, 75, 85),
         Color.rgb(120, 140, 160), Color.rgb(90, 70, 110), Color.rgb(150, 80, 40), Color.rgb(160, 130, 60),
-        Color.rgb(35, 35, 45), Color.rgb(90, 80, 160), Color.rgb(70, 120, 70), Color.rgb(180, 140, 50)
+        Color.rgb(35, 35, 45), Color.rgb(90, 80, 160), Color.rgb(70, 120, 70), Color.rgb(180, 140, 50),
+        Color.rgb(40, 100, 100), Color.rgb(170, 110, 150), Color.rgb(90, 60, 150), Color.rgb(90, 80, 75),
+        Color.rgb(110, 140, 130), Color.rgb(120, 40, 120), Color.rgb(200, 170, 90), Color.rgb(80, 120, 190)
     )
 
     /** [tier] is the 0-based sector index. Hp, aggression, hull size, and pattern complexity
@@ -89,11 +114,15 @@ object BossCatalog {
         return BossSpec(
             id = "boss_$t",
             displayName = names[t],
-            maxHp = 1600f + t * 480f,
-            aggression = 0.75f + t * 0.11f,
+            // Act I (t <= 15) is unchanged; Act II keeps climbing on a gentler slope so the
+            // late bosses stay beatable with maxed upgrades instead of turning into HP sponges.
+            // Sectors 25+ add HP slowly and cap aggression, so bullet density stays dodgeable.
+            maxHp = 1600f + minOf(t, 15) * 480f + (minOf(t, 23) - 15).coerceAtLeast(0) * 360f + maxOf(0, t - 23) * 150f,
+            aggression = (0.75f + minOf(t, 15) * 0.11f + (minOf(t, 23) - 15).coerceAtLeast(0) * 0.06f +
+                maxOf(0, t - 23) * 0.01f).coerceAtMost(3.2f),
             coreColor = coreColors[t % coreColors.size],
             pattern = patterns[t % patterns.size],
-            hullScale = hullScales[t % hullScales.size],
+            hullScale = if (t < hullScales.size) hullScales[t] else 1.4f + (t % 8) * 0.015f,
             hullShape = hullShapes[t % hullShapes.size],
             hullColor = hullColors[t % hullColors.size]
         )

@@ -15,6 +15,17 @@ val keystoreProps = Properties().apply {
     }
 }
 
+// Real AdMob ids live in ads.properties at the repo root (gitignored):
+//   admobAppId=ca-app-pub-XXXXXXXX~YYYYYYYY
+//   admobRewardedUnitId=ca-app-pub-XXXXXXXX/ZZZZZZZZ
+// Debug builds always use Google's public test ids; a release without the file does too.
+val adsProps = Properties().apply {
+    val f = rootProject.file("ads.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val testAppId = "ca-app-pub-3940256099942544~3347511713"
+val testRewardedId = "ca-app-pub-3940256099942544/5224354917"
+
 android {
     namespace = "com.skylegends.game"
     compileSdk = 36
@@ -23,8 +34,17 @@ android {
         applicationId = "sky.legends"
         minSdk = 24
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.1.0"
+        versionCode = 6
+        versionName = "1.2.0"
+
+        manifestPlaceholders["admobAppId"] = testAppId
+        buildConfigField("String", "ADMOB_REWARDED_UNIT_ID", "\"$testRewardedId\"")
+        // `./gradlew assembleDebug -PnoAds` builds without ads (store screenshots).
+        buildConfigField("boolean", "ADS_ENABLED", if (project.hasProperty("noAds")) "false" else "true")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     signingConfigs {
@@ -44,6 +64,8 @@ android {
 
     buildTypes {
         release {
+            manifestPlaceholders["admobAppId"] = adsProps.getProperty("admobAppId") ?: testAppId
+            buildConfigField("String", "ADMOB_REWARDED_UNIT_ID", "\"${adsProps.getProperty("admobRewardedUnitId") ?: testRewardedId}\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -70,6 +92,8 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
+    implementation("com.google.android.ump:user-messaging-platform:3.1.0")
 }
 
 // Gradle Play Publisher — uploads the signed AAB to Google Play.
