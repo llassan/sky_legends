@@ -102,6 +102,18 @@ class Player : Entity() {
         overdriveTimer = 0f
     }
 
+    /** Rewarded-ad revive: back at the start line with full hull + shield and a few seconds of
+     * invulnerability. Weapon and weapon level are kept, so the comeback isn't a downgrade. */
+    fun revive() {
+        pos.set(Constants.GAME_WIDTH / 2f, Constants.GAME_HEIGHT * Constants.PLAYER_START_Y_FRAC)
+        target.set(pos)
+        hp = maxHp
+        shield = maxShield
+        invuln = 3f
+        firing = true
+        active = true
+    }
+
     val invulnerable get() = invuln > 0f
 
     fun setTarget(x: Float, y: Float) {

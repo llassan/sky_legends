@@ -326,8 +326,51 @@ object SpaceThemeCatalog {
             horizonGlow = Color.argb(140, 255, 180, 80),
             lightning = false,
             galaxyColor = Color.argb(140, 255, 200, 120)
-        )
+        ),
+        // ---- Act II: the painted backdrop carries most of the mood, so these are built from
+        // one palette each (deep / mid / bright) via [act2] instead of spelled out by hand.
+        // 16 — ABYSSAL GATE: black water-teal void around an ancient jump gate.
+        act2(Color.rgb(2, 10, 12), Color.rgb(20, 90, 95), Color.rgb(140, 255, 230), DustMode.MIST),
+        // 17 — CRYSTAL VEIL: cold pink-and-ice shard fields.
+        act2(Color.rgb(12, 6, 16), Color.rgb(130, 70, 130), Color.rgb(200, 240, 255), DustMode.SNOW),
+        // 18 — STORM CITADEL: electric violet thunderheads.
+        act2(Color.rgb(6, 4, 18), Color.rgb(70, 40, 150), Color.rgb(210, 190, 255), DustMode.RAIN, lightning = true),
+        // 19 — ASHEN WASTES: grey ash over smouldering embers.
+        act2(Color.rgb(10, 8, 8), Color.rgb(80, 70, 66), Color.rgb(255, 150, 70), DustMode.EMBER),
+        // 20 — PHANTOM REACH: ghostly green mist.
+        act2(Color.rgb(2, 10, 6), Color.rgb(40, 100, 70), Color.rgb(210, 255, 225), DustMode.MIST),
+        // 21 — THE SINGULARITY: magenta accretion disc around a black hole.
+        act2(Color.rgb(4, 0, 8), Color.rgb(120, 20, 110), Color.rgb(120, 240, 255), DustMode.SPARKLE, planets = 0),
+        // 22 — CORONA BLAZE: white-hot star surface.
+        act2(Color.rgb(20, 6, 0), Color.rgb(190, 80, 20), Color.rgb(255, 240, 190), DustMode.EMBER, planets = 0),
+        // 23 — THE FINAL DAWN: gold sunrise over deep blue.
+        act2(Color.rgb(4, 8, 24), Color.rgb(50, 70, 150), Color.rgb(255, 215, 130), DustMode.SPARKLE, galaxy = true)
     )
 
-    fun forSector(tier: Int): SpaceTheme = themes[tier.coerceIn(0, themes.size - 1)]
+    private fun withAlpha(c: Int, a: Int) = Color.argb(a, Color.red(c), Color.green(c), Color.blue(c))
+
+    private fun mix(a: Int, b: Int, t: Float) = Color.rgb(
+        (Color.red(a) + (Color.red(b) - Color.red(a)) * t).toInt(),
+        (Color.green(a) + (Color.green(b) - Color.green(a)) * t).toInt(),
+        (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t).toInt()
+    )
+
+    private fun act2(
+        deep: Int, mid: Int, bright: Int, dust: DustMode,
+        lightning: Boolean = false, planets: Int = 1, galaxy: Boolean = false
+    ) = SpaceTheme(
+        sky = intArrayOf(deep, mix(deep, mid, 0.35f), mix(deep, mid, 0.6f), mix(deep, mid, 0.4f), deep),
+        starVisibility = if (dust == DustMode.MIST || dust == DustMode.RAIN) 0.5f else 0.9f,
+        nebulaColors = listOf(withAlpha(mid, 90), withAlpha(bright, 60), withAlpha(mix(mid, bright, 0.5f), 70)),
+        nebulaCount = 4,
+        planetColors = listOf(mix(mid, bright, 0.6f) to mix(deep, mid, 0.5f)),
+        planetCount = planets,
+        dustColor = withAlpha(bright, 100),
+        dustMode = dust,
+        horizonGlow = withAlpha(mid, 110),
+        lightning = lightning,
+        galaxyColor = if (galaxy) withAlpha(bright, 130) else null
+    )
+
+    fun forSector(tier: Int): SpaceTheme = themes[tier.coerceAtLeast(0) % themes.size]
 }

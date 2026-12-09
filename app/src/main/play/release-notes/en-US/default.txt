@@ -1,5 +1,5 @@
-Big visual upgrade!
-• All-new ships, enemies and bosses
-• Painted space backdrops for every sector
-• Redesigned menus and in-flight HUD
-• Engine trails and score pop-ups on every kill
+100 sectors to conquer!
+• 84 new sectors with new bosses and backdrops
+• New enemies: Lancer, Phantom and Bomber
+• Shot down? Watch a short ad to revive
+• Watch an ad to double your coins after a run

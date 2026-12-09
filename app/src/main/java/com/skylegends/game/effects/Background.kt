@@ -128,6 +128,12 @@ class Background {
     private val rockPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rockBlur = BlurMaskFilter(3f, BlurMaskFilter.Blur.NORMAL)
 
+    private var painted: android.graphics.Bitmap? = null
+    private var paintedScroll = 0f
+    private val paintedDst = android.graphics.RectF()
+    private val paintedPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+
     init {
         // Fixed center/radius forever (GAME_HEIGHT is settled before Background is constructed —
         // see MainActivity), so building this once instead of every single frame is a free win.
@@ -140,7 +146,12 @@ class Background {
 
     /** Re-skin the whole backdrop for campaign sector [tier] (0-based). Called once per run start. */
     fun configure(tier: Int) {
-        painted = com.skylegends.game.fx.Sprites.background(tier)
+        val cycle = com.skylegends.game.level.LevelLibrary.ART_CYCLE
+        painted = com.skylegends.game.fx.Sprites.background(tier % cycle)
+        // Each repeat of the 24 painted backdrops is hue-shifted, so sector 25 doesn't look
+        // like sector 1 again.
+        val pass = tier / cycle
+        paintedPaint.colorFilter = if (pass == 0) null else android.graphics.ColorMatrixColorFilter(hueRotation(pass * 75f))
         theme = SpaceThemeCatalog.forSector(tier)
         rnd = Random(20260701L.toInt() + tier * 7919)
         time = 0f
@@ -475,10 +486,18 @@ class Background {
         }
     }
 
-    private var painted: android.graphics.Bitmap? = null
-    private var paintedScroll = 0f
-    private val paintedDst = android.graphics.RectF()
-    private val paintedPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    /** Luminance-preserving hue rotation matrix (standard RGB hue-rotate). */
+    private fun hueRotation(degrees: Float): android.graphics.ColorMatrix {
+        val r = Math.toRadians(degrees.toDouble())
+        val c = kotlin.math.cos(r).toFloat(); val s = kotlin.math.sin(r).toFloat()
+        val lr = 0.213f; val lg = 0.715f; val lb = 0.072f
+        return android.graphics.ColorMatrix(floatArrayOf(
+            lr + c * (1 - lr) + s * -lr, lg + c * -lg + s * -lg, lb + c * -lb + s * (1 - lb), 0f, 0f,
+            lr + c * -lr + s * 0.143f, lg + c * (1 - lg) + s * 0.140f, lb + c * -lb + s * -0.283f, 0f, 0f,
+            lr + c * -lr + s * -(1 - lr), lg + c * -lg + s * lg, lb + c * (1 - lb) + s * lb, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f
+        ))
+    }
 
     private fun renderHorizonGlow(canvas: Canvas) {
         val color = theme.horizonGlow ?: return

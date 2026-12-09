@@ -615,7 +615,7 @@ class Hud {
         button(c, UiLayout.restartButton, "RESTART", Color.rgb(255, 140, 80))
     }
 
-    fun drawResult(c: Canvas, victory: Boolean, score: Int, coins: Int, best: Int, newBest: Boolean, subtitle: String, retryLabel: String) {
+    fun drawResult(c: Canvas, victory: Boolean, score: Int, coins: Int, best: Int, newBest: Boolean, subtitle: String, retryLabel: String, adOffers: List<String> = emptyList()) {
         fonts()
         dim(c, 205)
         val title = if (victory) "VICTORY" else "SHOT DOWN"
@@ -638,7 +638,33 @@ class Hud {
             glowText(c, "$best", card.right - 26f, 504f, 22f, Color.rgb(200, 215, 245), Paint.Align.RIGHT, Color.rgb(60, 120, 220))
         }
 
-        button(c, UiLayout.retryButton, retryLabel, Color.rgb(90, 200, 255), primary = true)
-        button(c, UiLayout.menuButton, "MENU", Color.rgb(170, 180, 210))
+        for (i in adOffers.indices) adButton(c, UiLayout.adOfferButton(i), adOffers[i])
+        val n = adOffers.size
+        button(c, UiLayout.retryButton(n), retryLabel, Color.rgb(90, 200, 255), primary = n == 0)
+        button(c, UiLayout.menuButton(n), "MENU", Color.rgb(170, 180, 210))
+    }
+
+    /** Gold "watch an ad" offer: a play-triangle badge on the left so it reads as video, not a purchase. */
+    private fun adButton(c: Canvas, r: RectF, label: String) {
+        fonts()
+        val gold = Color.rgb(255, 196, 70)
+        val pulse = 0.5f + 0.5f * kotlin.math.sin((System.nanoTime() / 1_000_000L % 100_000L) / 220f)
+        panel(c, r, gold, alpha = (200 + 40 * pulse).toInt(), cut = 16f)
+        val bx = r.left + 40f; val by = r.centerY()
+        val badge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = gold }
+        c.drawCircle(bx, by, 20f, badge)
+        badge.color = Color.rgb(30, 22, 10)
+        val tri = android.graphics.Path().apply {
+            moveTo(bx - 6f, by - 10f); lineTo(bx + 11f, by); lineTo(bx - 6f, by + 10f); close()
+        }
+        c.drawPath(tri, badge)
+        glowText(c, label, r.centerX() + 22f, r.centerY() + 10f, 27f, Color.WHITE, Paint.Align.CENTER, gold, maxW = r.width() - 100f)
+    }
+
+    fun drawPrivacyButton(c: Canvas) {
+        fonts()
+        val r = UiLayout.privacyButton
+        panel(c, r, Color.rgb(150, 160, 190), alpha = 170, cut = 8f, glow = false)
+        caption(c, "PRIVACY", r.centerX(), r.centerY() + 6f, 15f, Color.rgb(190, 200, 225), Paint.Align.CENTER)
     }
 }

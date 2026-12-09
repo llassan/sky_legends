@@ -24,6 +24,7 @@ import kotlin.math.sin
  */
 class Enemy(val spec: EnemySpec) : Entity() {
 
+    var maxHp = spec.maxHp; private set
     var hp = spec.maxHp
     private var age = 0f
     private var fireTimer = spec.fireRate * 0.6f   // small initial delay so they don't all fire on frame 1
@@ -60,11 +61,15 @@ class Enemy(val spec: EnemySpec) : Entity() {
         c.drawPath(p, outlinePaint)
     }
 
+    /** Deep-campaign toughness: scales hull (call right after [spawn]). */
+    fun scaleHp(mult: Float) { maxHp = spec.maxHp * mult; hp = maxHp }
+
     fun spawn(x: Float, y: Float) {
         pos.set(x, y)
         spawnX = x
         collisionRadius = minOf(spec.width, spec.height) * 0.42f
-        hp = spec.maxHp
+        maxHp = spec.maxHp
+        hp = maxHp
         age = 0f
         settled = false
         active = true
@@ -195,9 +200,9 @@ class Enemy(val spec: EnemySpec) : Entity() {
 
     /** Health bar for beefy enemies. */
     private fun renderHealthBar(canvas: Canvas) {
-        if (spec.maxHp > 50f && hp < spec.maxHp) {
+        if (maxHp > 50f && hp < maxHp) {
             val bw = spec.width
-            val frac = (hp / spec.maxHp).coerceIn(0f, 1f)
+            val frac = (hp / maxHp).coerceIn(0f, 1f)
             paint.color = Color.rgb(30, 30, 40)
             canvas.drawRect(pos.x - bw / 2f, pos.y - spec.height / 2f - 12f, pos.x + bw / 2f, pos.y - spec.height / 2f - 6f, paint)
             paint.color = Color.rgb(255, 80, 80)

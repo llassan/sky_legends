@@ -15,3 +15,5 @@ keystore.properties
 play-service-account.json
 *service-account*.json
 .DS_Store
+# AdMob ids (real ones only in release builds)
+ads.properties

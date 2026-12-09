@@ -22,9 +22,15 @@ object UiLayout {
     val resumeButton = RectF(cx - BTN_W / 2, 460f, cx + BTN_W / 2, 460f + BTN_H)
     val restartButton = RectF(cx - BTN_W / 2, 570f, cx + BTN_W / 2, 570f + BTN_H)
 
-    // Result (victory/defeat) menu.
-    val retryButton = RectF(cx - BTN_W / 2, 600f, cx + BTN_W / 2, 600f + BTN_H)
-    val menuButton = RectF(cx - BTN_W / 2, 710f, cx + BTN_W / 2, 710f + BTN_H)
+    // Result (victory/defeat) menu. Up to two ad offers (revive / double coins) stack under the
+    // stats card; RETRY and MENU slide down below however many are showing.
+    private val adOfferRects = Array(2) { i -> RectF(cx - BTN_W / 2, 560f + i * 84f, cx + BTN_W / 2, 560f + i * 84f + 72f) }
+    fun adOfferButton(i: Int) = adOfferRects[i]
+    private fun resultTop(offers: Int) = if (offers == 0) 600f else 560f + offers * 84f + 14f
+    private val retryRects = Array(3) { n -> RectF(cx - BTN_W / 2, resultTop(n), cx + BTN_W / 2, resultTop(n) + BTN_H) }
+    private val menuRects = Array(3) { n -> RectF(cx - BTN_W / 2, resultTop(n) + 100f, cx + BTN_W / 2, resultTop(n) + 100f + BTN_H) }
+    fun retryButton(offers: Int) = retryRects[offers.coerceIn(0, 2)]
+    fun menuButton(offers: Int) = menuRects[offers.coerceIn(0, 2)]
 
     // Main menu.
     val playButton = RectF(cx - BTN_W / 2, 470f, cx + BTN_W / 2, 470f + 90f)
@@ -32,6 +38,8 @@ object UiLayout {
     val upgradeButton = RectF(cx - BTN_W / 2, 676f, cx + BTN_W / 2, 676f + 72f)
     val musicToggle = RectF(24f, 28f, 74f, 78f)
     val sfxToggle = RectF(86f, 28f, 136f, 78f)
+    /** Shown only where ad-consent law requires a way to change the choice later (EEA/UK). */
+    val privacyButton = RectF(W - 150f, 96f, W - 24f, 132f)
 
     // Shared back button (hangar / upgrade screens).
     val backButton = RectF(24f, 30f, 132f, 84f)

@@ -83,6 +83,18 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
     private var retryLabel = "RETRY"
     private var heartbeatTimer = 0f
 
+    // Rewarded-ad state (see ads/Ads.kt). One revive per run; one coin doubling per result.
+    private var reviveUsed = false
+    /** Coins already credited to the save this run (a revive continues a run that was banked). */
+    private var bankedCoins = 0
+    /** Banked coins not yet doubled by an ad — so a revive-then-double can never double twice. */
+    private var doublableCoins = 0
+    /** Extra coins granted by doubling (shown on the results card on top of [bankedCoins]). */
+    private var bonusCoins = 0
+    private enum class Reward { REVIVE, DOUBLE_COINS }
+    @Volatile private var pendingReward: Reward? = null
+    @Volatile private var adShowing = false
+
     // Screen transform (set in surfaceChanged).
     private var scale = 1f
     private var offsetX = 0f
@@ -187,6 +199,7 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
         score = 0; coinCount = 0; comboCount = 0; comboTimer = 0f; multiplier = 1f
         victoryTimer = -1f; defeatTimer = -1f; bossDeathHandled = false; playerDeathHandled = false
         newBest = false; heartbeatTimer = 0f
+        reviveUsed = false; bankedCoins = 0; doublableCoins = 0; bonusCoins = 0
         clearRunEntities()
         camera.reset()
         // Apply selected aircraft + permanent upgrade bonuses for this run.
@@ -211,8 +224,10 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
         state = GameState.VICTORY
         finishRun()
         val isFinalSector = currentSectorIndex >= LevelLibrary.levels.size - 1
+        // Always record the clear — including the final sector — so a future update that adds
+        // sectors picks the player up at the first new one instead of replaying the old finale.
+        save.campaignProgress = maxOf(save.campaignProgress, currentSectorIndex + 1)
         if (!isFinalSector) {
-            save.campaignProgress = maxOf(save.campaignProgress, currentSectorIndex + 1)
             resultSubtitle = "SECTOR ${currentSectorIndex + 1} CLEARED"
             retryLabel = "NEXT SECTOR"
         } else {
@@ -231,13 +246,18 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
     }
 
     private fun finishRun() {
-        save.addCoins(Math.round(coinCount * upgrades.coinMult))
+        val earned = Math.round(coinCount * upgrades.coinMult)
+        save.addCoins(earned - bankedCoins)
+        doublableCoins += earned - bankedCoins
+        bankedCoins = earned
+        com.skylegends.game.ads.Ads.preloadRewarded()
         if (score > save.bestScore) { save.bestScore = score; newBest = true }
     }
 
     // ---------------- Update ----------------
 
     fun update(dt: Float) {
+        applyPendingReward()
         camera.update(dt)
         // The menu is a calm "hangar bay" showroom, not the same fast-scrolling gameplay
         // scene — everything drifts at a fraction of gameplay speed here.
@@ -374,6 +394,54 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
         if (defeatTimer > 0f) { defeatTimer -= dt; if (defeatTimer <= 0f) loseGame() }
     }
 
+    /** Ad offers on the results screen (revive on defeat, double coins on both). Only offered
+     * when an ad is actually loaded, so a tap always plays one. */
+    private val offers = ArrayList<String>(2)
+    private fun adOffers(): List<String> {
+        offers.clear()
+        if (!com.skylegends.game.ads.Ads.rewardedReady || adShowing) return offers
+        if (state == GameState.DEFEAT && !reviveUsed) offers += "REVIVE"
+        if (doublableCoins > 0) offers += "DOUBLE COINS"
+        return offers
+    }
+
+    private fun onAdOfferTapped(offer: String) {
+        val activity = context as? android.app.Activity ?: return
+        val reward = if (offer == "REVIVE") Reward.REVIVE else Reward.DOUBLE_COINS
+        adShowing = true
+        val shown = com.skylegends.game.ads.Ads.showRewarded(
+            activity,
+            onReward = { pendingReward = reward },
+            onClosed = { adShowing = false }
+        )
+        if (!shown) adShowing = false
+    }
+
+    /** Applied from [update] once the ad is gone (the game thread is stopped while it shows). */
+    private fun applyPendingReward() {
+        val reward = pendingReward ?: return
+        pendingReward = null
+        when (reward) {
+            Reward.REVIVE -> if (state == GameState.DEFEAT && !reviveUsed) {
+                reviveUsed = true
+                // Clear the screen of enemy fire so the comeback doesn't die on frame one.
+                val iter = bullets.iterator()
+                while (iter.hasNext()) { val b = iter.next(); if (!b.fromPlayer) { bulletPool.release(b); iter.remove() } }
+                player.revive()
+                playerDeathHandled = false; defeatTimer = -1f
+                particles.explosion(player.pos.x, player.pos.y, 1.2f, Color.rgb(255, 220, 120))
+                state = GameState.PLAYING
+                sound.powerup(); sound.startMusic()
+            }
+            Reward.DOUBLE_COINS -> if (doublableCoins > 0 && (state == GameState.DEFEAT || state == GameState.VICTORY)) {
+                save.addCoins(doublableCoins)
+                bonusCoins += doublableCoins
+                doublableCoins = 0
+                sound.coin()
+            }
+        }
+    }
+
     private fun resolveCollisions() {
         for (b in bullets) {
             if (!b.active) continue
@@ -477,7 +545,11 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
     }
 
     private fun maybeDropPowerUp(e: Enemy) {
-        val chance = if (e.spec.id == "gunship" || e.spec.id == "turret") 0.7f else 0.09f
+        val chance = when (e.spec.id) {
+            "gunship", "turret", "bomber" -> 0.7f
+            "lancer" -> 0.2f
+            else -> 0.09f
+        }
         if (Random.nextFloat() > chance) return
         // Bias toward what the player needs.
         val kind = when {
@@ -514,7 +586,10 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
     // ---------------- LevelDirector.Context ----------------
 
     override fun spawnEnemy(specId: String, x: Float, y: Float) {
-        val e = Enemy(EnemyCatalog.byId(specId)); e.spawn(x, y); enemies.add(e)
+        val e = Enemy(EnemyCatalog.byId(specId)); e.spawn(x, y)
+        val mult = LevelLibrary.enemyHpMultiplier(currentSectorIndex)
+        if (mult > 1f) e.scaleHp(mult)
+        enemies.add(e)
     }
 
     override fun aliveEnemyCount(): Int = enemies.size
@@ -571,6 +646,7 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
                     canvas, save.bestScore, save.coins, save.musicOn, save.sfxOn,
                     nextSector + 1, LevelLibrary.levels.size, LevelLibrary.level(nextSector + 1).name, menuTime
                 )
+                if (com.skylegends.game.ads.Ads.privacyOptionsRequired) hud.drawPrivacyButton(canvas)
             }
             GameState.HANGAR -> {
                 val spec = AircraftCatalog.all[hangarIndex]
@@ -591,8 +667,8 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
             }
             GameState.PLAYING -> drawInGameHud(canvas)
             GameState.PAUSED -> { drawInGameHud(canvas); hud.drawPause(canvas) }
-            GameState.VICTORY -> hud.drawResult(canvas, true, score, coinCount, save.bestScore, newBest, resultSubtitle, retryLabel)
-            GameState.DEFEAT -> hud.drawResult(canvas, false, score, coinCount, save.bestScore, newBest, resultSubtitle, retryLabel)
+            GameState.VICTORY -> hud.drawResult(canvas, true, score, bankedCoins + bonusCoins, save.bestScore, newBest, resultSubtitle, retryLabel, adOffers())
+            GameState.DEFEAT -> hud.drawResult(canvas, false, score, bankedCoins + bonusCoins, save.bestScore, newBest, resultSubtitle, retryLabel, adOffers())
         }
 
         if (camera.flash > 0f) hud.drawFlash(canvas, camera.flash, camera.flashR, camera.flashG, camera.flashB)
@@ -643,8 +719,11 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
                 else if (UiLayout.contains(UiLayout.restartButton, vx, vy)) startGame()
             }
             GameState.VICTORY, GameState.DEFEAT -> {
-                if (UiLayout.contains(UiLayout.retryButton, vx, vy)) { sound.click(); startGame() }
-                else if (UiLayout.contains(UiLayout.menuButton, vx, vy)) {
+                val offs = adOffers()
+                val tapped = offs.indices.firstOrNull { UiLayout.contains(UiLayout.adOfferButton(it), vx, vy) }
+                if (tapped != null) { sound.click(); onAdOfferTapped(offs[tapped]) }
+                else if (UiLayout.contains(UiLayout.retryButton(offs.size), vx, vy)) { sound.click(); startGame() }
+                else if (UiLayout.contains(UiLayout.menuButton(offs.size), vx, vy)) {
                     sound.click(); clearRunEntities(); state = GameState.MENU; menuTime = 0f; syncMenuBackground(); syncMenuShip()
                 }
             }
@@ -653,6 +732,9 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
 
     private fun onMenuDown(vx: Float, vy: Float) {
         when {
+            com.skylegends.game.ads.Ads.privacyOptionsRequired && UiLayout.contains(UiLayout.privacyButton, vx, vy) -> {
+                sound.click(); (context as? android.app.Activity)?.let { com.skylegends.game.ads.Ads.showPrivacyOptions(it) }
+            }
             UiLayout.contains(UiLayout.playButton, vx, vy) -> { sound.click(); startGame() }
             UiLayout.contains(UiLayout.hangarButton, vx, vy) -> {
                 sound.click()

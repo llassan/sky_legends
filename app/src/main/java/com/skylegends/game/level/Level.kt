@@ -26,7 +26,7 @@ data class Level(
 )
 
 /**
- * The campaign: 8 sectors × 5 stages (4 enemy waves + 1 boss) = 40 stages total. Sectors are
+ * The campaign: 100 sectors, each a run of enemy waves ending in a boss. Sectors are
  * *generated* from a difficulty curve rather than hand-authored one by one — enemy types
  * unlock progressively, spawn density and pacing tighten, and each sector culminates in its
  * own [BossSpec] (see [BossCatalog]). Adding a 9th sector is a one-line change to [sectorNames].
@@ -37,8 +37,39 @@ object LevelLibrary {
         "ORBITAL APPROACH", "CLOUD CITY SIEGE", "MONSOON FRONT", "IRON COASTLINE",
         "VOLCANIC RIDGE", "FROZEN ABYSS", "STRATOSPHERE BREACH", "THE LAST SKY",
         "SHATTERED MOON", "NEBULA GRAVEYARD", "SOLAR FURNACE", "THE RING WORLD",
-        "EVENT HORIZON", "QUANTUM RIFT", "THE HIVE CORE", "GALACTIC THRONE"
+        "EVENT HORIZON", "QUANTUM RIFT", "THE HIVE CORE", "GALACTIC THRONE",
+        // Act II — the expanse beyond the throne. New enemy types (lancer, phantom, bomber)
+        // join the roster here; difficulty keeps climbing but on a gentler slope (see below).
+        "ABYSSAL GATE", "CRYSTAL VEIL", "STORM CITADEL", "ASHEN WASTES",
+        "PHANTOM REACH", "THE SINGULARITY", "CORONA BLAZE", "THE FINAL DAWN",
+        // Sectors 25-100: the deep campaign. Backdrops, themes and boss hulls cycle every
+        // 24 sectors with a per-cycle colour shift (see Background.configure).
+        "CRIMSON EXPANSE", "SILENT REACH", "BROKEN ARMADA", "SHADOW DRIFT", "IRON WASTES",
+        "GOLDEN CRUCIBLE", "FROZEN BASTION", "BURNING GATEWAY", "HOLLOW CITADEL", "ASTRAL SPIRE",
+        "SHATTERED HALO", "ENDLESS VORTEX", "SCARLET NEBULA", "OBSIDIAN ABYSS", "RADIANT CROWN",
+        "SUNKEN FRONTIER", "SAVAGE CORRIDOR", "ELDRITCH EXPANSE", "CRIMSON ABYSS", "SILENT CROWN",
+        "BROKEN FRONTIER", "SHADOW CORRIDOR", "IRON EXPANSE", "GOLDEN REACH", "FROZEN ARMADA",
+        "BURNING DRIFT", "HOLLOW WASTES", "ASTRAL CRUCIBLE", "SHATTERED BASTION",
+        "ENDLESS GATEWAY", "FORGOTTEN CITADEL", "SCARLET SPIRE", "OBSIDIAN HALO", "RADIANT VORTEX",
+        "SUNKEN MAELSTROM", "SAVAGE NEBULA", "ELDRITCH ABYSS", "CRIMSON HALO", "SILENT VORTEX",
+        "BROKEN MAELSTROM", "SHADOW NEBULA", "IRON ABYSS", "GOLDEN CROWN", "FROZEN FRONTIER",
+        "BURNING CORRIDOR", "HOLLOW EXPANSE", "ASTRAL REACH", "SHATTERED ARMADA", "ENDLESS DRIFT",
+        "FORGOTTEN WASTES", "SCARLET CRUCIBLE", "OBSIDIAN BASTION", "RADIANT GATEWAY",
+        "SUNKEN CITADEL", "SAVAGE SPIRE", "ELDRITCH HALO", "CRIMSON BASTION", "SILENT GATEWAY",
+        "BROKEN CITADEL", "SHADOW SPIRE", "IRON HALO", "GOLDEN VORTEX", "FROZEN MAELSTROM",
+        "BURNING NEBULA", "HOLLOW ABYSS", "ASTRAL CROWN", "ENDLESS CORRIDOR", "FORGOTTEN EXPANSE",
+        "SCARLET REACH", "OBSIDIAN ARMADA", "RADIANT DRIFT", "SUNKEN WASTES", "SAVAGE CRUCIBLE",
+        "ELDRITCH BASTION", "CRIMSON ARMADA", "THE LAST LEGEND"
     )
+
+    /** First 0-based sector of Act II. Sectors before it keep their original tuning exactly. */
+    const val ACT_TWO_START = 16
+    /** Sectors per art cycle (painted backdrops / themes / boss looks repeat after this). */
+    const val ART_CYCLE = 24
+
+    /** Enemy hull multiplier: 1x through sector 24, then +2.5% per sector (2.9x at 100). This is
+     * what keeps the deep campaign climbing once spawn counts have hit their caps. */
+    fun enemyHpMultiplier(tier: Int): Float = 1f + (tier - (ART_CYCLE - 1)).coerceAtLeast(0) * 0.025f
 
     val levels: List<Level> = sectorNames.indices.map { tier -> buildSector(tier) }
 
@@ -53,10 +84,15 @@ object LevelLibrary {
             if (tier >= 1) { add("weaver"); add("kamikaze") }
             if (tier >= 2) add("gunship")
             if (tier >= 3) add("turret")
+            if (tier >= ACT_TWO_START) { add("lancer"); add("phantom") }
+            if (tier >= ACT_TWO_START + 2) add("bomber")
         }
 
-        val waveCount = 3 + (tier / 2)                            // 3 waves early → 6 late
-        val density = 1f + tier * 0.22f                           // scales spawn counts
+        // Act I ramps fast; Act II flattens the raw counts (more bodies stops being fun past
+        // ~20 per formation) and gets harder through tougher enemy types instead.
+        val actTwo = (tier - (ACT_TWO_START - 1)).coerceIn(0, ART_CYCLE - ACT_TWO_START + 1)
+        val waveCount = minOf(3 + (tier / 2), 10)                 // 3 waves early → 10 cap
+        val density = 1f + minOf(tier, ACT_TWO_START - 1) * 0.22f + actTwo * 0.06f
         val pace = (1.5f - tier * 0.09f).coerceAtLeast(0.55f)     // delay multiplier, shrinks
 
         val steps = mutableListOf<Step>(Step.Delay(1.2f * pace))
@@ -91,6 +127,24 @@ object LevelLibrary {
                 if (late.isNotEmpty()) out += Step.Spawn(late[wave % late.size], n(2), Formation.LINE)
                 if (tier >= 3) out += Step.Spawn("turret", 1, Formation.LINE)
             }
+        }
+        // Act II: every wave also brings one of the new elite types.
+        if (tier >= ACT_TWO_START) {
+            val elite = when (wave % 3) {
+                0 -> "lancer"
+                1 -> "phantom"
+                else -> if (tier >= ACT_TWO_START + 2) "bomber" else "lancer"
+            }
+            val formation = when (elite) {
+                "phantom" -> Formation.STREAM
+                "bomber" -> Formation.LINE
+                else -> if (wave % 2 == 0) Formation.LEFT_SWOOP else Formation.RIGHT_SWOOP
+            }
+            val count = when (elite) {
+                "bomber" -> minOf(1 + (tier - ACT_TWO_START) / 3, 3)
+                else -> minOf(2 + (tier - ACT_TWO_START) / 2, 6)
+            }
+            out += Step.Spawn(elite, count, formation)
         }
         return out
     }
