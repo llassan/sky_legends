@@ -312,15 +312,27 @@ class Boss(private val spec: BossSpec) : Entity() {
      * add an outer wing pair and a second gun battery so later bosses read as more heavily armed.
      * Layout was prototyped offline. Returns false (-> vector fallback) if sprites are missing.
      */
+    private val tintPaint = Paint()
+    private var tintHue = 0f
+
     private fun renderSpriteHull(canvas: Canvas, w: Float, damage: Float): Boolean {
-        val index = spec.id.removePrefix("boss_").toIntOrNull() ?: 0
-        val look = BOSS_LOOKS[index.coerceAtLeast(0) % BOSS_LOOKS.size]
+        val index = spec.lookIndex.coerceAtLeast(0) % BOSS_LOOKS.size
+        val look = BOSS_LOOKS[index]
         val hull = com.skylegends.game.fx.Sprites.get(look.hull) ?: return false
         val wing = com.skylegends.game.fx.Sprites.get(look.wing) ?: return false
         // Bosses are under near-constant fire, so a full-strength flash would bleach the hull
         // white permanently; a light tint keeps its colours readable while still reacting.
         val flash = hitFlash * 0.35f
         val heavy = index >= 8
+
+        // Repeat passes (sectors 25+) re-tint the whole sprite hull; the core keeps its colour.
+        val tinted = spec.hueShift % 360f != 0f
+        if (tinted) {
+            if (tintPaint.colorFilter == null || tintHue != spec.hueShift) {
+                tintPaint.colorFilter = com.skylegends.game.utils.ColorFx.hueFilter(spec.hueShift); tintHue = spec.hueShift
+            }
+            canvas.saveLayer(-w, -w, w, w, tintPaint)
+        }
 
         // Thruster glow behind the engine nozzles (drawn first so the hull sits on top).
         val pulse = 0.7f + 0.3f * sin(age * 6f)
@@ -350,6 +362,8 @@ class Boss(private val spec: BossSpec) : Entity() {
             part(canvas, "scratch2", w * 0.12f, -w * 0.05f, w * 0.13f, rotate = false)
             part(canvas, "scratch3", -w * 0.02f, w * 0.16f, w * 0.10f, rotate = false)
         }
+
+        if (tinted) canvas.restore()
 
         // Reactor core = the weak point, seated in a turret ring; colour ramps with phase.
         val coreY = -w * 0.02f

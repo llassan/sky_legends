@@ -1,5 +1,4 @@
-100 sectors to conquer!
-• 84 new sectors with new bosses and backdrops
-• New enemies: Lancer, Phantom and Bomber
-• Shot down? Watch a short ad to revive
-• Watch an ad to double your coins after a run
+• 4 new ships: Spectre, Aegis, Leviathan and Eclipse, all with missile pods
+• Upgrade Lab now upgrades each ship separately (your existing upgrades carry over)
+• Bosses in sectors 25-100 get new colours and attack combos
+• Hangar shows each ship's missile power

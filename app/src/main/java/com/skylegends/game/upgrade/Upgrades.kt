@@ -12,7 +12,9 @@ data class UpgradeDef(
     val symbol: String,
     val maxLevel: Int,
     val baseCost: Int,
-    val blurb: String
+    val blurb: String,
+    /** true = bought per aircraft (improves the selected ship only); false = pilot perk for all ships. */
+    val perShip: Boolean = true
 )
 
 object UpgradeCatalog {
@@ -20,8 +22,8 @@ object UpgradeCatalog {
     val FIRE_RATE = UpgradeDef("firerate", "FIRE RATE", "↯", 6, 90, "+6% fire rate / level")
     val ARMOR = UpgradeDef("armor", "ARMOR", "◆", 6, 80, "+25 max hull / level")
     val SHIELD = UpgradeDef("shield", "SHIELD", "◯", 5, 110, "+20 shield capacity / level")
-    val MAGNET = UpgradeDef("magnet", "MAGNET", "⊕", 5, 70, "+45 coin magnet range / level")
-    val COIN = UpgradeDef("coin", "PAYLOAD", "●", 5, 130, "+15% coins earned / level")
+    val MAGNET = UpgradeDef("magnet", "MAGNET", "⊕", 5, 70, "+45 coin magnet range / level", perShip = false)
+    val COIN = UpgradeDef("coin", "PAYLOAD", "●", 5, 130, "+15% coins earned / level", perShip = false)
 
     val all = listOf(DAMAGE, FIRE_RATE, ARMOR, SHIELD, MAGNET, COIN)
 }
@@ -29,10 +31,14 @@ object UpgradeCatalog {
 /**
  * Reads upgrade levels from [SaveManager] and exposes the derived combat bonuses that
  * GameView applies to the player at the start of each run. One place owns the tuning math.
+ * Ship upgrades ([UpgradeDef.perShip]) are read/bought for the currently selected aircraft;
+ * pilot perks are shared by every ship.
  */
 class Upgrades(private val save: SaveManager) {
 
-    fun level(def: UpgradeDef): Int = save.upgradeLevel(def.id).coerceIn(0, def.maxLevel)
+    private fun ship(def: UpgradeDef): String? = if (def.perShip) save.selectedAircraft else null
+
+    fun level(def: UpgradeDef): Int = save.upgradeLevel(def.id, ship(def)).coerceIn(0, def.maxLevel)
 
     fun isMaxed(def: UpgradeDef): Boolean = level(def) >= def.maxLevel
 
@@ -47,7 +53,7 @@ class Upgrades(private val save: SaveManager) {
         val cost = costFor(def)
         if (cost < 0) return false
         if (!save.spend(cost)) return false
-        save.setUpgradeLevel(def.id, level(def) + 1)
+        save.setUpgradeLevel(def.id, ship(def), level(def) + 1)
         return true
     }
 

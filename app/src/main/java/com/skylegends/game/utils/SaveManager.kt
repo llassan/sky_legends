@@ -50,9 +50,27 @@ class SaveManager(context: Context) {
     }
 
     // --- Upgrades ---
-    fun upgradeLevel(id: String): Int = prefs.getInt(KEY_UP_PREFIX + id, 0)
-    fun setUpgradeLevel(id: String, level: Int) {
-        prefs.edit().putInt(KEY_UP_PREFIX + id, level).apply()
+    /** [ship] = aircraft id for a per-ship upgrade, null for a pilot-wide perk. */
+    fun upgradeLevel(id: String, ship: String?): Int {
+        migrateUpgradesToPerShip()
+        return prefs.getInt(upgradeKey(id, ship), 0)
+    }
+    fun setUpgradeLevel(id: String, ship: String?, level: Int) {
+        prefs.edit().putInt(upgradeKey(id, ship), level).apply()
+    }
+    private fun upgradeKey(id: String, ship: String?) =
+        if (ship == null) KEY_UP_PREFIX + id else "$KEY_UP_SHIP_PREFIX${ship}_$id"
+
+    /** 1.2.1: ship boosts became per-aircraft. Levels bought before then (global) carry over to
+     * every ship the player already owned, so nobody loses progress. Runs once. */
+    private fun migrateUpgradesToPerShip() {
+        if (prefs.getBoolean(KEY_UP_MIGRATED, false)) return
+        val e = prefs.edit()
+        for (stat in PER_SHIP_STATS) {
+            val old = prefs.getInt(KEY_UP_PREFIX + stat, 0)
+            if (old > 0) for (ship in unlockedSet() + "vanguard") e.putInt("$KEY_UP_SHIP_PREFIX${ship}_$stat", old)
+        }
+        e.putBoolean(KEY_UP_MIGRATED, true).apply()
     }
 
     // --- Audio prefs ---
@@ -69,7 +87,10 @@ class SaveManager(context: Context) {
         private const val KEY_CAMPAIGN = "campaign_progress_v1"
         private const val KEY_SELECTED = "aircraft_selected_v1"
         private const val KEY_UNLOCKED = "aircraft_unlocked_v1"
-        private const val KEY_UP_PREFIX = "upgrade_v1_"
+        private const val KEY_UP_PREFIX = "upgrade_v1_"          // pilot perks (and legacy global levels)
+        private const val KEY_UP_SHIP_PREFIX = "upgrade_v2_"     // upgrade_v2_<ship>_<stat>
+        private const val KEY_UP_MIGRATED = "upgrade_per_ship_migrated_v1"
+        private val PER_SHIP_STATS = listOf("damage", "firerate", "armor", "shield")
         private const val KEY_MUSIC = "music_on_v1"
         private const val KEY_SFX = "sfx_on_v1"
     }

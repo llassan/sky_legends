@@ -383,11 +383,22 @@ class Hud {
         caption(c, spec.tagline.uppercase(), W / 2f, 544f, 15f, Color.rgb(190, 205, 235), Paint.Align.CENTER, maxW = W - 220f)
 
         // Stat bars.
-        statBar(c, "ARMOR", spec.statArmor, 600f, Color.rgb(255, 120, 120))
-        statBar(c, "SPEED", spec.statSpeed, 648f, Color.rgb(120, 220, 160))
-        statBar(c, "POWER", spec.statFirepower, 696f, Color.rgb(255, 200, 100))
-        caption(c, spec.abilityBlurb.uppercase(), W / 2f, 740f, 14f, Color.rgb(150, 175, 220), Paint.Align.CENTER, maxW = W - 40f)
-        caption(c, "${spec.defaultWeapon.displayName.uppercase()}  •  ${spec.abilitySymbol} ${spec.abilityName}", W / 2f, 768f, 15f, Color.rgb(255, 210, 140), Paint.Align.CENTER, maxW = W - 40f)
+        statBar(c, "ARMOR", spec.statArmor, 584f, Color.rgb(255, 120, 120))
+        statBar(c, "SPEED", spec.statSpeed, 624f, Color.rgb(120, 220, 160))
+        statBar(c, "POWER", spec.statFirepower, 664f, Color.rgb(255, 200, 100))
+        // Missile pods (auto-fired heavy rockets) — only some hulls carry them.
+        val missile = spec.missileWeapon
+        if (missile != null) {
+            // Bar shows the pod's punch relative to a 2-pod x 100-dmg ceiling.
+            val punch = (missile.damageFor(1) * missile.portsFor(1).size / 200f).coerceIn(0.15f, 1f)
+            statBar(c, "MISSILES", punch, 704f, Color.rgb(255, 120, 60))
+        } else {
+            caption(c, "MISSILES", 136f, 719f, 15f, Color.rgb(200, 210, 235), Paint.Align.RIGHT)
+            caption(c, "NONE", 150f, 719f, 15f, Color.rgb(110, 120, 150), Paint.Align.LEFT)
+        }
+        caption(c, spec.abilityBlurb.uppercase(), W / 2f, 746f, 14f, Color.rgb(150, 175, 220), Paint.Align.CENTER, maxW = W - 40f)
+        val missileNote = if (missile != null) "  •  ${missile.displayName.uppercase()}" else ""
+        caption(c, "${spec.defaultWeapon.displayName.uppercase()}$missileNote  •  ${spec.abilitySymbol} ${spec.abilityName}", W / 2f, 772f, 15f, Color.rgb(255, 210, 140), Paint.Align.CENTER, maxW = W - 40f)
 
         // Action button.
         val r = UiLayout.hangarAction
@@ -402,7 +413,7 @@ class Hud {
         for (i in 0 until count) {
             val dx = W / 2f + (i - (count - 1) / 2f) * 20f
             fill.color = if (i == index) Color.rgb(140, 210, 255) else Color.argb(120, 120, 140, 180)
-            c.drawCircle(dx, 786f, if (i == index) 5f else 3.5f, fill)
+            c.drawCircle(dx, 906f, if (i == index) 5f else 3.5f, fill)
         }
     }
 
@@ -541,15 +552,16 @@ class Hud {
 
     // ---------------- Upgrade lab ----------------
 
-    data class UpgradeRow(val name: String, val symbol: String, val level: Int, val maxLevel: Int, val cost: Int, val maxed: Boolean, val affordable: Boolean)
+    data class UpgradeRow(val name: String, val symbol: String, val level: Int, val maxLevel: Int, val cost: Int, val maxed: Boolean, val affordable: Boolean, val perShip: Boolean = true)
 
-    fun drawUpgrades(c: Canvas, rows: List<UpgradeRow>, coins: Int) {
+    fun drawUpgrades(c: Canvas, rows: List<UpgradeRow>, coins: Int, ship: com.skylegends.game.aircraft.AircraftSpec) {
         fonts()
         dim(c, 200)
         backButton(c)
         coinPill(c, coins, W - 150f, 54f)
         glowText(c, "UPGRADE LAB", W / 2f, 140f, 40f, Color.WHITE, Paint.Align.CENTER, Color.rgb(255, 150, 40), maxW = W - 60f)
-        caption(c, "PERMANENT BOOSTS — SPEND COINS", W / 2f, 200f, 15f, Color.rgb(150, 175, 220), Paint.Align.CENTER, maxW = W - 40f)
+        glowText(c, "UPGRADING: ${ship.displayName}", W / 2f, 196f, 22f, Color.WHITE, Paint.Align.CENTER, ship.bodyColor, maxW = W - 60f)
+        caption(c, "SHIP BOOSTS: THIS SHIP ONLY  •  PILOT PERKS: ALL SHIPS", W / 2f, 226f, 13f, Color.rgb(150, 175, 220), Paint.Align.CENTER, maxW = W - 40f)
 
         rows.forEachIndexed { i, row ->
             val r = UiLayout.upgradeRow(i)
@@ -571,6 +583,8 @@ class Hud {
 
             // Name + segmented level meter.
             glowText(c, row.name, r.left + 84f, r.centerY() - 6f, 22f, Color.WHITE, Paint.Align.LEFT, Color.rgb(60, 120, 255), maxW = 190f)
+            caption(c, if (row.perShip) "SHIP BOOST" else "PILOT PERK • ALL SHIPS", r.left + 84f, r.top + 17f, 11f,
+                if (row.perShip) ship.bodyColor else Color.rgb(255, 210, 120), Paint.Align.LEFT, maxW = 200f)
             for (p in 0 until row.maxLevel) {
                 val sx = r.left + 84f + p * 26f
                 fill.color = if (p < row.level) Color.rgb(110, 230, 160) else Color.argb(200, 40, 48, 74)

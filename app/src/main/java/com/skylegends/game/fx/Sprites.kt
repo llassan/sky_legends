@@ -70,6 +70,10 @@ object Sprites {
             "raptor" -> "playerShip3_red"
             "vortex" -> "playerShip1_green"
             "colossus" -> "playerShip2_orange"
+            "spectre" -> "ship_spectre"
+            "aegis" -> "ship_aegis"
+            "leviathan" -> "ship_leviathan"
+            "eclipse" -> "ship_eclipse"
             else -> "playerShip1_blue"
         }
     )

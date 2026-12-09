@@ -34,8 +34,8 @@ android {
         applicationId = "sky.legends"
         minSdk = 24
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.2.0"
+        versionCode = 7
+        versionName = "1.2.1"
 
         manifestPlaceholders["admobAppId"] = testAppId
         buildConfigField("String", "ADMOB_REWARDED_UNIT_ID", "\"$testRewardedId\"")

@@ -151,7 +151,7 @@ class Background {
         // Each repeat of the 24 painted backdrops is hue-shifted, so sector 25 doesn't look
         // like sector 1 again.
         val pass = tier / cycle
-        paintedPaint.colorFilter = if (pass == 0) null else android.graphics.ColorMatrixColorFilter(hueRotation(pass * 75f))
+        paintedPaint.colorFilter = com.skylegends.game.utils.ColorFx.hueFilter(pass * 75f)
         theme = SpaceThemeCatalog.forSector(tier)
         rnd = Random(20260701L.toInt() + tier * 7919)
         time = 0f
@@ -486,18 +486,6 @@ class Background {
         }
     }
 
-    /** Luminance-preserving hue rotation matrix (standard RGB hue-rotate). */
-    private fun hueRotation(degrees: Float): android.graphics.ColorMatrix {
-        val r = Math.toRadians(degrees.toDouble())
-        val c = kotlin.math.cos(r).toFloat(); val s = kotlin.math.sin(r).toFloat()
-        val lr = 0.213f; val lg = 0.715f; val lb = 0.072f
-        return android.graphics.ColorMatrix(floatArrayOf(
-            lr + c * (1 - lr) + s * -lr, lg + c * -lg + s * -lg, lb + c * -lb + s * (1 - lb), 0f, 0f,
-            lr + c * -lr + s * 0.143f, lg + c * (1 - lg) + s * 0.140f, lb + c * -lb + s * -0.283f, 0f, 0f,
-            lr + c * -lr + s * -(1 - lr), lg + c * -lg + s * lg, lb + c * (1 - lb) + s * lb, 0f, 0f,
-            0f, 0f, 0f, 1f, 0f
-        ))
-    }
 
     private fun renderHorizonGlow(canvas: Canvas) {
         val color = theme.horizonGlow ?: return

@@ -660,10 +660,10 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
                     val cost = upgrades.costFor(def)
                     Hud.UpgradeRow(
                         def.displayName, def.symbol, upgrades.level(def), def.maxLevel,
-                        if (cost < 0) 0 else cost, upgrades.isMaxed(def), cost in 0..save.coins
+                        if (cost < 0) 0 else cost, upgrades.isMaxed(def), cost in 0..save.coins, def.perShip
                     )
                 }
-                hud.drawUpgrades(canvas, rows, save.coins)
+                hud.drawUpgrades(canvas, rows, save.coins, AircraftCatalog.byId(save.selectedAircraft))
             }
             GameState.PLAYING -> drawInGameHud(canvas)
             GameState.PAUSED -> { drawInGameHud(canvas); hud.drawPause(canvas) }

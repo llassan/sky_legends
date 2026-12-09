@@ -120,6 +120,56 @@ object AircraftCatalog {
         statArmor = 1.0f, statSpeed = 0.3f, statFirepower = 1.0f
     )
 
-    val all = listOf(VANGUARD, NOVA, TITAN, RAPTOR, VORTEX, COLOSSUS)
+    // ---- Late-game hangar: hand-drawn hulls (tools/draw_ships.py), all with missile pods. ----
+
+    val SPECTRE = AircraftSpec(
+        id = "spectre", displayName = "SPECTRE", tagline = "Crescent-wing missile raider", cost = 3400,
+        maxHp = 95f, followSpeed = 33f, maxShield = 65f, shape = HullShape.ARROW,
+        bodyColor = Color.rgb(170, 100, 240), wingColor = Color.rgb(95, 40, 160),
+        accentColor = Color.rgb(245, 230, 255), flameColor = Color.rgb(210, 140, 255),
+        defaultWeapon = WeaponCatalog.MACHINE_GUN, wingWeapon = WeaponCatalog.WING_CANNON,
+        missileWeapon = WeaponCatalog.MISSILE_POD, abilityBlurb = "Fast hull, missiles, rapid dashes",
+        ability = AbilityType.PHASE_DASH, abilityName = "PHASE DASH", abilitySymbol = "»",
+        abilityCooldown = 6f, abilityDuration = 0.75f,
+        statArmor = 0.45f, statSpeed = 0.95f, statFirepower = 0.85f
+    )
+
+    val AEGIS = AircraftSpec(
+        id = "aegis", displayName = "AEGIS", tagline = "Shield-hull fleet guardian", cost = 5200,
+        maxHp = 150f, followSpeed = 24f, maxShield = 110f, shape = HullShape.DELTA,
+        bodyColor = Color.rgb(255, 90, 170), wingColor = Color.rgb(150, 30, 100),
+        accentColor = Color.rgb(255, 230, 245), flameColor = Color.rgb(255, 150, 220),
+        defaultWeapon = WeaponCatalog.SPREAD, wingWeapon = WeaponCatalog.WING_CANNON,
+        missileWeapon = WeaponCatalog.MISSILE_POD, abilityBlurb = "Big shields, long overdrive",
+        ability = AbilityType.OVERDRIVE, abilityName = "OVERDRIVE", abilitySymbol = "⚡",
+        abilityCooldown = 11f, abilityDuration = 6f,
+        statArmor = 0.85f, statSpeed = 0.65f, statFirepower = 0.95f
+    )
+
+    val LEVIATHAN = AircraftSpec(
+        id = "leviathan", displayName = "LEVIATHAN", tagline = "Crimson dreadnought", cost = 6800,
+        maxHp = 250f, followSpeed = 15f, maxShield = 140f, shape = HullShape.HEAVY,
+        bodyColor = Color.rgb(240, 60, 70), wingColor = Color.rgb(130, 20, 30),
+        accentColor = Color.rgb(255, 225, 225), flameColor = Color.rgb(255, 110, 80),
+        defaultWeapon = WeaponCatalog.PLASMA, wingWeapon = WeaponCatalog.WING_CANNON,
+        missileWeapon = WeaponCatalog.MISSILE_POD, abilityBlurb = "Toughest hull, fastest siege",
+        ability = AbilityType.SIEGE_BURST, abilityName = "SIEGE BURST", abilitySymbol = "✦",
+        abilityCooldown = 13f, abilityDuration = 0f,
+        statArmor = 1.0f, statSpeed = 0.4f, statFirepower = 1.0f
+    )
+
+    val ECLIPSE = AircraftSpec(
+        id = "eclipse", displayName = "ECLIPSE", tagline = "Stealth flagship", cost = 9000,
+        maxHp = 135f, followSpeed = 35f, maxShield = 100f, shape = HullShape.ARROW,
+        bodyColor = Color.rgb(110, 120, 150), wingColor = Color.rgb(45, 50, 70),
+        accentColor = Color.rgb(200, 255, 245), flameColor = Color.rgb(90, 230, 210),
+        defaultWeapon = WeaponCatalog.SPREAD, wingWeapon = WeaponCatalog.WING_CANNON,
+        missileWeapon = WeaponCatalog.MISSILE_POD, abilityBlurb = "Top speed, strong hull, 5s dashes",
+        ability = AbilityType.PHASE_DASH, abilityName = "PHASE DASH", abilitySymbol = "»",
+        abilityCooldown = 5f, abilityDuration = 0.8f,
+        statArmor = 0.7f, statSpeed = 1.0f, statFirepower = 1.0f
+    )
+
+    val all = listOf(VANGUARD, NOVA, TITAN, RAPTOR, VORTEX, COLOSSUS, SPECTRE, AEGIS, LEVIATHAN, ECLIPSE)
     fun byId(id: String): AircraftSpec = all.firstOrNull { it.id == id } ?: VANGUARD
 }

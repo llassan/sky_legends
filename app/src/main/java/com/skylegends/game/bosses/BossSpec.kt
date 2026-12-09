@@ -32,6 +32,11 @@ data class BossSpec(
     /** Scales the whole hull (and hitbox) — later bosses read as physically larger/more
      * imposing, not just tougher on a health bar. */
     val hullScale: Float,
+    /** Which hand-built sprite composite (Boss.BOSS_LOOKS) this boss wears. */
+    val lookIndex: Int = 0,
+    /** Hue rotation (degrees) applied to the sprite hull — each repeat of the 24 boss designs
+     * in sectors 25-100 wears a different colour scheme. */
+    val hueShift: Float = 0f,
     /** Which procedural silhouette [Boss] draws this boss as. */
     val hullShape: BossHullShape,
     /** The boss's own base plating colour (it still shifts toward rage-red as HP drops),
@@ -109,6 +114,8 @@ object BossCatalog {
      * all escalate across the campaign, so later bosses are tougher in more than one way. The
      * eight attack patterns cycle for sectors beyond the eighth (the finale's [FINAL_MIX] lands
      * on the true last sector), while names, colours and hull sizes stay unique per sector. */
+    private const val LOOKS = 24   // must match Boss.BOSS_LOOKS.size
+
     fun forSector(tier: Int): BossSpec {
         val t = tier.coerceIn(0, names.size - 1)
         return BossSpec(
@@ -121,7 +128,13 @@ object BossCatalog {
             aggression = (0.75f + minOf(t, 15) * 0.11f + (minOf(t, 23) - 15).coerceAtLeast(0) * 0.06f +
                 maxOf(0, t - 23) * 0.01f).coerceAtMost(3.2f),
             coreColor = coreColors[t % coreColors.size],
-            pattern = patterns[t % patterns.size],
+            // Beyond sector 24 the 24 boss designs repeat, so every pass re-pairs design and
+            // attack pattern (look shifts by 5, pattern by 2 per pass → each design meets a
+            // different pattern than last time) and re-tints the hull. The finale always mixes.
+            pattern = if (t == names.size - 1) BossAttackPattern.FINAL_MIX
+                else patterns[(t % LOOKS + (t / LOOKS) * 2) % patterns.size],
+            lookIndex = (t % LOOKS + (t / LOOKS) * 5) % LOOKS,
+            hueShift = if (t == names.size - 1) 160f else (t / LOOKS) * 100f,   // the finale gets its own scheme
             hullScale = if (t < hullScales.size) hullScales[t] else 1.4f + (t % 8) * 0.015f,
             hullShape = hullShapes[t % hullShapes.size],
             hullColor = hullColors[t % hullColors.size]

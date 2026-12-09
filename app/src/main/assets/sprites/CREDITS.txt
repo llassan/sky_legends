@@ -1,2 +1,3 @@
 Ship & UFO sprites from "Space Shooter Redux" by Kenney (kenney.nl).
 License: CC0 1.0 (public domain). Attribution optional, included as courtesy.
+Late-game ships (ship_spectre/aegis/leviathan/eclipse.png) are original vector art drawn by tools/draw_ships.py in the same style.
